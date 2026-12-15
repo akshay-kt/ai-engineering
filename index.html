@@ -120,7 +120,8 @@ details.cd{border-top:1px solid var(--line)}
 details.cd:last-of-type{border-bottom:1px solid var(--line)}
 .cd summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 28px;gap:4px 24px;align-items:baseline;padding:16px 4px;min-height:44px}
 .cd summary::-webkit-details-marker{display:none}
-.cd summary h3{font-size:19px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cd summary h3{font-size:19px;display:flex;gap:8px;align-items:baseline}
+.cd summary .num{flex:none;min-width:1.6em;color:var(--acc2);font-variant-numeric:tabular-nums}
 .cd summary p{margin:0;color:var(--mute)}
 .cd summary .ck{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:14px;align-self:center}
 .cd.done summary .ck{background:var(--acc2);border-color:var(--acc2);color:var(--bg)}
@@ -8063,7 +8064,7 @@ try { done = new Set(JSON.parse(localStorage.getItem('aie-learned') || '[]')); }
 const save = () => { try { localStorage.setItem('aie-learned', JSON.stringify([...done])); } catch (e) {} };
 
 const SEARCH = {};
-const card = (a, it) => {
+const card = (a, it, n) => {
   const id = a.id + '-' + slug(it.n);
   it.id = id;
   const main = `<div class="mn">${it.d}${it.tip ? `<div class="box tip"><b>Good to remember</b>${it.tip}</div>` : ''}</div>`;
@@ -8071,7 +8072,7 @@ const card = (a, it) => {
   const dd = it.dd || DD[id];
   if (dd) SEARCH[id] = [dd.x || '', ...(dd.s || []), ...(dd.g || [])].join(' ').replace(/<[^>]+>/g, ' ').toLowerCase();
   const tabs = dd ? `<div class="tb2" role="tablist"><button type="button" role="tab" class="tbo" aria-selected="true">Overview</button><button type="button" role="tab" class="tbd" aria-selected="false">Deep dive${dd.py ? ' · run code' : ''}</button></div>` : '';
-  return `<details class="cd${done.has(id) ? ' done' : ''}" id="${id}" data-i="${it.i}"><summary><h3>${it.n}</h3><p>${it.t}</p><span class="ck" aria-hidden="true"></span></summary>${tabs}<div class="bd">${main}${side}</div><div class="dd" hidden></div></details>`;
+  return `<details class="cd${done.has(id) ? ' done' : ''}" id="${id}" data-i="${it.i}"><summary><h3><span class="num">${n}.</span> ${it.n}</h3><p>${it.t}</p><span class="ck" aria-hidden="true"></span></summary>${tabs}<div class="bd">${main}${side}</div><div class="dd" hidden></div></details>`;
 };
 const CODE = {};
 const runner = (id, code) => {
@@ -8083,12 +8084,13 @@ const deepHTML = (id, dd) => `<div class="ddg"><div>${dd.x || ''}</div><div>${dd
 
 document.getElementById('areas').innerHTML = AREAS.map(a => {
   const by = [3, 2, 1].map(l => [l, a.items.filter(x => x.i === l)]).filter(g => g[1].length);
+  let n = 0;
   return `<section class="area band" id="${a.id}" data-a="${a.id}"><div class="wrap">
     <div class="ah"><div><h2>${a.title}</h2><p class="why">${a.why}</p>
       <div class="cnt">${by.map(([l, xs]) => `<span><span class="lv l${l}">${LV[l]}</span> ${xs.length}</span>`).join('')}</div>
       <div class="tools"><button type="button" class="btn ex-all" data-a="${a.id}">Open all</button><button type="button" class="btn co-all" data-a="${a.id}">Close all</button></div></div>
       ${a.map}</div>
-    ${by.map(([l, xs]) => `<div class="g" data-l="${l}"><div class="grp"><span class="lv l${l}">${LV[l]}</span>${xs.length} concepts</div>${xs.map(it => card(a, it)).join('')}</div>`).join('')}
+    ${by.map(([l, xs]) => `<div class="g" data-l="${l}"><div class="grp"><span class="lv l${l}">${LV[l]}</span>${xs.length} concepts</div>${xs.map(it => card(a, it, ++n)).join('')}</div>`).join('')}
     <p class="none">No concepts in this area match your search.</p>
   </div></section>`;
 }).join('');
