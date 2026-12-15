@@ -139,7 +139,17 @@ details.cd:last-of-type{border-bottom:1px solid var(--line)}
 .eg{background:var(--soft)}
 .tip{border:1.5px dashed var(--line)}
 .cw{position:relative;margin:0 0 12px}
-.cw pre{background:#0f0f0f;color:#e9e9e9;border-radius:12px;padding:16px;margin:0;font-size:14px;line-height:1.5}
+.cw pre{background:#0f1117;color:#e6edf3;border-radius:12px;padding:16px;margin:0;font-size:14px;line-height:1.5}
+.token.comment,.token.prolog{color:#8b949e;font-style:italic}
+.token.keyword,.token.important,.token.atrule,.token.rule{color:#ff7b72}
+.token.string,.token.char,.token.attr-value,.token.triple-quoted-string{color:#a5d6ff}
+.token.function,.token.decorator,.token.annotation{color:#d2a8ff}
+.token.number,.token.boolean,.token.constant{color:#79c0ff}
+.token.builtin,.token.class-name,.token.variable,.token.parameter{color:#ffa657}
+.token.key,.token.property,.token.attr-name,.token.tag{color:#7ee787}
+.token.operator,.token.punctuation{color:#c9d1d9}
+.token.interpolation,.token.string-interpolation .token.interpolation{color:#e6edf3}
+.token.shebang,.token.directive{color:#ff7b72}
 .cw button{position:absolute;top:8px;right:8px;min-height:32px;padding:0 10px;border-radius:8px;border:1px solid #444;background:#1d1d1d;color:#eee;cursor:pointer;font-size:13px}
 .got{margin-top:6px}
 .cd.done .got{background:var(--acc2);color:var(--bg);border-color:var(--acc2)}
@@ -167,11 +177,15 @@ details.cd:last-of-type{border-bottom:1px solid var(--line)}
 .rb button{min-height:40px;padding:0 14px;border-radius:8px;border:1.5px solid var(--ink);background:var(--bg);cursor:pointer;font:600 14px Inter}
 .rb .rr{background:var(--fld);color:var(--fldi);border-color:var(--fld)}
 .rb button:disabled{opacity:.6;cursor:wait}
-.ed{display:block;width:100%;min-height:160px;margin:0;border:0;border-radius:0;background:#0f1117;color:#e6edf3;font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:14px;tab-size:4;resize:vertical;white-space:pre;overflow:auto}
+.edw{position:relative;background:#0f1117}
+.hlc code{font:inherit}
+.hlc{position:absolute;inset:0;margin:0;padding:14px;overflow:hidden;pointer-events:none;color:#e6edf3;font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;tab-size:4}
+.ed::selection{background:rgba(56,139,253,.4)}
+.ed{position:relative;display:block;width:100%;min-height:160px;margin:0;border:0;border-radius:0;background:transparent;color:transparent;caret-color:#e6edf3;font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:14px;tab-size:4;resize:vertical;white-space:pre;overflow:auto}
 .ed:focus-visible{outline:3px solid var(--acc2);outline-offset:-3px}
 .out{margin:0;padding:12px 14px;background:var(--bg);border-top:1.5px solid var(--line);font:13.5px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;min-height:48px}
 .out.err{color:light-dark(#a11,#ff9b9b)}
-@media(max-width:600px){.ed{font-size:16px}}
+@media(max-width:600px){.ed,.hlc{font-size:16px}}
 </style>
 <main id="areas"></main>
 
@@ -8064,11 +8078,38 @@ try { done = new Set(JSON.parse(localStorage.getItem('aie-learned') || '[]')); }
 const save = () => { try { localStorage.setItem('aie-learned', JSON.stringify([...done])); } catch (e) {} };
 
 const SEARCH = {};
+const langOf = c => {
+  const t = c.trim();
+  if (/^(# syntax|FROM )/m.test(t) && /^(RUN|COPY|CMD|WORKDIR) /m.test(t)) return 'docker';
+  if (/^(resource|variable) "/m.test(t)) return 'hcl';
+  if (/^\[(project|tool\.)/m.test(t)) return 'toml';
+  if (/^(CREATE|SELECT|ALTER|INSERT|SET |--)/i.test(t)) return 'sql';
+  if (/^(name|services|apiVersion|on|prompts|jobs):/m.test(t) && !/^(def|import|from) /m.test(t)) return 'yaml';
+  if (/^(uv|git|docker|curl|kubectl|ollama|vllm|ssh|grep|du|export|tmux|nvidia-smi|pip|locust) /m.test(t) && !/^(def|import|from|class) /m.test(t)) return 'bash';
+  return 'python';
+};
+const hl = (code, lang) => {
+  const P = window.Prism;
+  return P && P.languages && P.languages[lang] && P.highlight ? P.highlight(code, P.languages[lang], lang) : esc(code);
+};
+const codeBlock = code => `<pre class="code" data-lang="${langOf(code)}"><code>${esc(code)}</code></pre>`;
+const paint = root => {
+  if (!window.Prism || !window.Prism.highlight) return;
+  root.querySelectorAll('pre.code:not([data-done])').forEach(pre => {
+    const c = pre.firstChild; c.innerHTML = hl(c.textContent, pre.dataset.lang); pre.dataset.done = 1;
+  });
+  root.querySelectorAll('.edw').forEach(w => syncHl(w));
+};
+const syncHl = w => {
+  const ed = w.querySelector('.ed'), code = w.querySelector('.hlc code');
+  code.innerHTML = hl(ed.value, 'python') + '\n';
+  w.querySelector('.hlc').scrollTop = ed.scrollTop; w.querySelector('.hlc').scrollLeft = ed.scrollLeft;
+};
 const card = (a, it, n) => {
   const id = a.id + '-' + slug(it.n);
   it.id = id;
   const main = `<div class="mn">${it.d}${it.tip ? `<div class="box tip"><b>Good to remember</b>${it.tip}</div>` : ''}</div>`;
-  const side = `<div class="sd">${it.a ? `<div class="box an"><b>Think of it like</b>${it.a}</div>` : ''}${it.e ? `<div class="box eg"><b>Example</b>${it.e}</div>` : ''}${it.g || ''}${it.c ? `<div class="cw"><button type="button" class="cp">Copy</button><pre><code>${esc(it.c)}</code></pre></div>` : ''}<button type="button" class="btn got" data-id="${id}">Got it</button></div>`;
+  const side = `<div class="sd">${it.a ? `<div class="box an"><b>Think of it like</b>${it.a}</div>` : ''}${it.e ? `<div class="box eg"><b>Example</b>${it.e}</div>` : ''}${it.g || ''}${it.c ? `<div class="cw"><button type="button" class="cp">Copy</button>${codeBlock(it.c)}</div>` : ''}<button type="button" class="btn got" data-id="${id}">Got it</button></div>`;
   const dd = it.dd || DD[id];
   if (dd) SEARCH[id] = [dd.x || '', ...(dd.s || []), ...(dd.g || [])].join(' ').replace(/<[^>]+>/g, ' ').toLowerCase();
   const tabs = dd ? `<div class="tb2" role="tablist"><button type="button" role="tab" class="tbo" aria-selected="true">Overview</button><button type="button" role="tab" class="tbd" aria-selected="false">Deep dive${dd.py ? ' · run code' : ''}</button></div>` : '';
@@ -8078,9 +8119,9 @@ const CODE = {};
 const runner = (id, code) => {
   CODE[id] = code;
   const rows = Math.min(26, code.split('\n').length + 1);
-  return `<div class="run" data-id="${id}"><div class="rh"><b>Try it: edit and run<small>Real Python running in your browser. Ctrl/⌘ + Enter to run.</small></b><span class="rb"><button type="button" class="rr">▶ Run</button><button type="button" class="rs">Reset</button><button type="button" class="rc">Copy</button></span></div><textarea class="ed" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" rows="${rows}" aria-label="Python code, editable">${esc(code)}</textarea><pre class="out" aria-live="polite">Press Run to execute. The first run downloads Python (about 10 MB) once.</pre></div>`;
+  return `<div class="run" data-id="${id}"><div class="rh"><b>Try it: edit and run<small>Real Python running in your browser. Ctrl/⌘ + Enter to run.</small></b><span class="rb"><button type="button" class="rr">▶ Run</button><button type="button" class="rs">Reset</button><button type="button" class="rc">Copy</button></span></div><div class="edw"><pre class="hlc" aria-hidden="true"><code>${hl(code, 'python')}\n</code></pre><textarea class="ed" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" rows="${rows}" aria-label="Python code, editable">${esc(code)}</textarea></div><pre class="out" aria-live="polite">Press Run to execute. The first run downloads Python (about 10 MB) once.</pre></div>`;
 };
-const deepHTML = (id, dd) => `<div class="ddg"><div>${dd.x || ''}</div><div>${dd.s ? `<h4>Step by step</h4><ol class="steps">${dd.s.map(x => `<li>${x}</li>`).join('')}</ol>` : ''}${dd.g ? `<h4>Common mistakes</h4><ul class="gotchas">${dd.g.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}</div></div>${dd.py ? runner(id, dd.py) : ''}${dd.code ? `<h4>${dd.py ? 'Real-world version' : 'Code'}</h4><div class="cw"><button type="button" class="cp">Copy</button><pre><code>${esc(dd.code)}</code></pre></div>` : ''}`;
+const deepHTML = (id, dd) => `<div class="ddg"><div>${dd.x || ''}</div><div>${dd.s ? `<h4>Step by step</h4><ol class="steps">${dd.s.map(x => `<li>${x}</li>`).join('')}</ol>` : ''}${dd.g ? `<h4>Common mistakes</h4><ul class="gotchas">${dd.g.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}</div></div>${dd.py ? runner(id, dd.py) : ''}${dd.code ? `<h4>${dd.py ? 'Real-world version' : 'Code'}</h4><div class="cw"><button type="button" class="cp">Copy</button>${codeBlock(dd.code)}</div>` : ''}`;
 
 document.getElementById('areas').innerHTML = AREAS.map(a => {
   const by = [3, 2, 1].map(l => [l, a.items.filter(x => x.i === l)]).filter(g => g[1].length);
@@ -8227,13 +8268,13 @@ document.addEventListener('click', e => {
     if (deep && !pane.dataset.ready) {
       const a = AREAS.find(x => d.id.startsWith(x.id + '-') && x.items.some(i => i.id === d.id));
       const it = a.items.find(i => i.id === d.id);
-      pane.innerHTML = deepHTML(d.id, it.dd || DD[d.id]); pane.dataset.ready = 1;
+      pane.innerHTML = deepHTML(d.id, it.dd || DD[d.id]); pane.dataset.ready = 1; paint(pane);
     }
     pane.hidden = !deep;
   } else if (t.classList.contains('rr')) {
     runCode(t.closest('.run'));
   } else if (t.classList.contains('rs')) {
-    const box = t.closest('.run'); box.querySelector('.ed').value = CODE[box.dataset.id];
+    const box = t.closest('.run'); box.querySelector('.ed').value = CODE[box.dataset.id]; syncHl(box.querySelector('.edw'));
     const o = box.querySelector('.out'); o.textContent = 'Code reset. Press Run to execute.'; o.classList.remove('err');
   } else if (t.classList.contains('rc')) {
     const box = t.closest('.run');
@@ -8307,9 +8348,29 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
     const st = ed.selectionStart;
     ed.setRangeText('    ', st, ed.selectionEnd, 'end');
+    syncHl(ed.closest('.edw'));
   }
 });
 document.addEventListener('focusin', e => { if (e.target.classList && e.target.classList.contains('ed')) delete e.target.dataset.esc; });
+
+document.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('ed')) syncHl(e.target.closest('.edw')); });
+document.addEventListener('scroll', e => {
+  const t = e.target;
+  if (t.classList && t.classList.contains('ed')) { const h = t.previousElementSibling; h.scrollTop = t.scrollTop; h.scrollLeft = t.scrollLeft; }
+}, true);
+// syntax colours: Prism from cdnjs, loaded after the page is readable
+window.Prism = window.Prism || { manual: true };
+{
+  const base = 'https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/';
+  const files = ['prism.min.js', ...['python', 'bash', 'yaml', 'sql', 'json', 'docker', 'hcl', 'toml'].map(l => `components/prism-${l}.min.js`)];
+  const load = i => {
+    if (i === files.length) { paint(document); return; }
+    const sc = document.createElement('script'); sc.src = base + files[i];
+    sc.onload = () => load(i + 1); sc.onerror = () => {};
+    document.head.appendChild(sc);
+  };
+  load(0);
+}
 
 // temperature demo
 const words = [['blue', 3.0], ['clear', 1.6], ['grey', 1.2], ['cloudy', 1.0], ['falling', -0.8]];
